@@ -19,6 +19,7 @@
     tab: "games",
     following: false,
     menuOpen: false,
+    shareOpen: false,
     loading: false
   };
 
@@ -419,6 +420,133 @@
       '" decoding="async" data-abbr="' + esc(abbr) + '" data-name="' + esc(name) + '" data-size="' + size + '">';
   }
 
+
+  function teamSide(d) {
+    return d ? d.chiefs : null;
+  }
+
+  function canonicalUrl() {
+    var el = document.querySelector('link[rel="canonical"]');
+    if (el && el.href) return el.href;
+    return "https://didthechiefslose.com/";
+  }
+
+  function shareTitle() {
+    return "Did the Chiefs lose?";
+  }
+
+  function shareText() {
+    var d = state.data;
+    var v = String((d && d.verdict) || "").toUpperCase();
+    var line = shareTitle() + (v ? " " + v : "");
+    if (!d) return line;
+    var me = teamSide(d) || {};
+    var opp = d.opponent || {};
+    var ms = me.score;
+    var os = opp.score;
+    if (ms === null || ms === undefined || os === null || os === undefined) return line;
+    var meName = me.name || "Chiefs";
+    var oppName = opp.name || "Opponent";
+    var scores = (v === "YES")
+      ? (oppName + " " + os + ", " + meName + " " + ms)
+      : (meName + " " + ms + ", " + oppName + " " + os);
+    return line + ". " + scores;
+  }
+
+  function shareMessage() {
+    return shareText() + " " + canonicalUrl();
+  }
+
+  function shareIcon() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l3.5 3.5-1.4 1.4L13 6.8V14h-2V6.8L9.9 7.9 8.5 6.5 12 3zM5 12v7h14v-7h2v9H3v-9h2z"/></svg>';
+  }
+
+  function shareItemIcon(name) {
+    var icons = {
+      copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 2v12h10V8H8zM4 4h10v2H6v12H4V4z"/></svg>',
+      x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 10.3 21 3h-2.3l-5.2 6-3.9-6H3.2l6.6 10.1L3 21h2.3l5.6-6.5 4.2 6.5H21l-6.3-10.7zm-1.9 2.2-.7-1-5.2-7.4h2.2l4.2 6 0.7 1 5.4 7.7h-2.2l-4.4-6.3z"/></svg>',
+      facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z"/></svg>',
+      reddit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.2c.8 0 1.5.7 1.5 1.5 0 .6-.4 1.2-.9 1.4.1.4.2.8.2 1.3 0 2.4-2.6 4.3-5.8 4.3S6 16.8 6 14.4c0-.5.1-.9.2-1.3-.5-.2-.9-.8-.9-1.4 0-.8.7-1.5 1.5-1.5.4 0 .8.2 1.1.5 1-.6 2.2-1 3.5-1.1l.7-3.2 2.3.5c.2.7.8 1.2 1.6 1.2.9 0 1.6-.7 1.6-1.6S16.8 5 15.9 5c-.6 0-1.2.4-1.4 1l-2.7-.6-.8 3.8c1.3.1 2.6.5 3.6 1.1.3-.3.7-.5 1.1-.5zM9.8 13.2c0 .6.5 1.1 1.1 1.1s1.1-.5 1.1-1.1-.5-1.1-1.1-1.1-1.1.5-1.1 1.1zm4.4 2.7c.6-.4.8-1 .8-1.2h-1.3c0 .1-.2.4-.6.6-.3.2-.7.3-1.1.3s-.8-.1-1.1-.3c-.4-.2-.6-.5-.6-.6H8.9c0 .2.2.8.8 1.2.5.4 1.1.6 1.8.6s1.3-.2 1.8-.6zm.1-1.6c.6 0 1.1-.5 1.1-1.1s-.5-1.1-1.1-1.1-1.1.5-1.1 1.1.5 1.1 1.1 1.1z"/></svg>',
+      sms: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+      whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.7-1.2A9 9 0 1 0 12 3zm5 12.2c-.2.6-1.2 1.1-1.7 1.1-.4 0-.9.2-3-1-2.6-1.4-4.2-4.2-4.4-4.4-.2-.2-1.3-1.7-1.3-3.2 0-1.5.8-2.2 1.1-2.5.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5.2.6.7 2 .8 2.1.1.2.1.3 0 .5l-.3.5c-.1.2-.3.3-.2.5.3.6.9 1.4 1.7 2.1.9.8 1.8 1.2 2.2 1.4.2.1.4.1.5-.1l.6-.7c.2-.2.3-.2.6-.1l1.7.8c.3.1.4.2.5.3.1.4 0 1.1-.2 1.7z"/></svg>',
+      email: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3V6zm9 6 8-5H4l8 5zm0 2L4 9v8h16V9l-8 5z"/></svg>'
+    };
+    return icons[name] || "";
+  }
+
+  function shareSheetHtml() {
+    if (!state.shareOpen) return "";
+    var url = encodeURIComponent(canonicalUrl());
+    var text = encodeURIComponent(shareText());
+    var msg = encodeURIComponent(shareMessage());
+    var title = encodeURIComponent(shareTitle());
+    function item(action, href, icon, label, extra) {
+      if (href) {
+        var external = href.indexOf("http") === 0;
+        return '<a class="share-item" href="' + href + '"' +
+          (external ? ' target="_blank" rel="noopener noreferrer"' : '') +
+          ' aria-label="' + esc(label) + '"' + (extra || "") + '>' +
+          shareItemIcon(icon) + '<span>' + esc(label) + '</span></a>';
+      }
+      return '<button type="button" class="share-item" data-action="' + action + '" data-fid="' + action + '" aria-label="' + esc(label) + '">' +
+        shareItemIcon(icon) + '<span>' + esc(label) + '</span></button>';
+    }
+    return '<div class="share-backdrop" data-action="share-close" tabindex="-1"></div>' +
+      '<div class="share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-sheet-title">' +
+        '<p id="share-sheet-title" class="share-sheet-title">Share this result</p>' +
+        '<div class="share-list">' +
+          item("copy", "", "copy", "Copy link") +
+          item("", "https://twitter.com/intent/tweet?text=" + text + "&url=" + url, "x", "Share on X") +
+          item("", "https://www.facebook.com/sharer/sharer.php?u=" + url, "facebook", "Share on Facebook") +
+          item("", "https://www.reddit.com/submit?url=" + url + "&title=" + text, "reddit", "Share on Reddit") +
+          item("", "sms:?&body=" + msg, "sms", "Share via SMS") +
+          item("", "https://wa.me/?text=" + msg, "whatsapp", "Share on WhatsApp") +
+          item("", "mailto:?subject=" + title + "&body=" + msg, "email", "Share by email") +
+        "</div>" +
+        '<button type="button" class="share-cancel" data-action="share-close" data-fid="share-close">Cancel</button>' +
+      "</div>";
+  }
+
+  function shareHtml() {
+    return '<div class="share-wrap">' +
+      '<button type="button" class="share-btn" data-action="share" data-fid="share" aria-haspopup="dialog" aria-expanded="' +
+      !!state.shareOpen + '" aria-label="Share this result">' +
+      shareIcon() + "<span>Share</span></button>" +
+      shareSheetHtml() +
+      "</div>";
+  }
+
+  function openShareFallback() {
+    state.menuOpen = false;
+    state.shareOpen = true;
+    render();
+    var sheet = appEl.querySelector(".share-sheet");
+    if (sheet && sheet.focus) {
+      var first = sheet.querySelector("button, a");
+      if (first && first.focus) first.focus();
+    }
+  }
+
+  function closeShare() {
+    if (!state.shareOpen) return;
+    state.shareOpen = false;
+    render();
+    var btn = appEl.querySelector('[data-fid="share"]');
+    if (btn && btn.focus) btn.focus({ preventScroll: true });
+  }
+
+  function startShare() {
+    var data = { title: shareTitle(), text: shareText(), url: canonicalUrl() };
+    if (typeof navigator.share === "function") {
+      navigator.share(data).then(function () {}, function (err) {
+        if (err && err.name === "AbortError") return;
+        openShareFallback();
+      });
+      return;
+    }
+    openShareFallback();
+  }
+
   /* ---------- rendering ---------- */
 
   function sideHtml(t) {
@@ -528,14 +656,15 @@
     }).join("");
 
     var menu = state.menuOpen
-      ? '<div class="menu" role="menu"><button type="button" role="menuitem" data-action="menu-refresh" data-fid="m1">Refresh score</button>' +
-        '<button type="button" role="menuitem" data-action="copy" data-fid="m2">Copy link</button></div>'
+      ? '<div class="menu" role="menu"><button type="button" role="menuitem" data-action="menu-refresh" data-fid="m1">Refresh score</button></div>'
       : "";
 
     appEl.innerHTML =
       '<section class="hero" aria-live="polite">' +
         '<p class="' + vcls + '" role="status">' + dot + esc(v) + '</p>' +
-        '<p class="subline">' + esc(d.subline) + '</p></section>' +
+        '<p class="subline">' + esc(d.subline) + '</p>' +
+        shareHtml() +
+        '</section>' +
       '<section aria-label="Team">' +
         '<div class="team-head"><div><h2 class="team-name">Kansas City Chiefs</h2><p class="team-sub">Football team</p></div>' +
         '<div class="team-actions">' +
@@ -566,8 +695,14 @@
   }
 
   function copyLink() {
-    var url = window.location.href;
-    function done(ok) { toast(ok ? "Link copied" : "Couldn't copy the link"); }
+    var url = canonicalUrl();
+    function done(ok) {
+      toast(ok ? "Copied!" : "Couldn't copy the link");
+      if (ok) {
+        var label = appEl && appEl.querySelector('[data-action="copy"] span');
+        if (label) label.textContent = "Copied!";
+      }
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
     } else {
@@ -592,15 +727,23 @@
       state.menuOpen = false;
       refresh(true);
     } else if (action === "copy") {
-      state.menuOpen = false;
-      render();
       copyLink();
+    } else if (action === "share") {
+      state.menuOpen = false;
+      if (state.shareOpen) closeShare();
+      else startShare();
+    } else if (action === "share-close") {
+      closeShare();
     } else if (action === "refresh") {
       refresh(true);
     }
   }
 
   function onKeydown(e) {
+    if (e.key === "Escape" && state.shareOpen) {
+      closeShare();
+      return;
+    }
     if (e.key === "Escape" && state.menuOpen) {
       state.menuOpen = false;
       state.focusMenu = true;
@@ -643,9 +786,13 @@
     appEl.addEventListener("error", onImgError, true);
     document.addEventListener("keydown", onKeydown);
     document.addEventListener("click", function (e) {
-      if (state.menuOpen && !(e.target.closest && e.target.closest(".menu, [data-action='menu']"))) {
+      var t = e.target;
+      if (state.menuOpen && !(t.closest && t.closest(".menu, [data-action='menu']"))) {
         state.menuOpen = false;
         render();
+      }
+      if (state.shareOpen && !(t.closest && t.closest(".share-sheet, [data-action='share']"))) {
+        closeShare();
       }
     });
 
