@@ -23,9 +23,13 @@ function json(body, status, extra) {
 
 async function fetchJson(url, ms) {
   const ctrl = new AbortController();
-  const timer = setTimeout(function () { ctrl.abort(); }, ms || 8000);
+  const timer = setTimeout(function () { ctrl.abort(); }, ms || 4000);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json" } });
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { Accept: "application/json" },
+      cf: { cacheTtl: 0, cacheEverything: false },
+    });
     if (!res.ok) throw new Error("ESPN responded " + res.status);
     return await res.json();
   } finally {
@@ -275,30 +279,159 @@ function normalize(schedule, summary) {
   });
 }
 
-async function handle() {
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+async function fetchJsonRetry(url, ms, attempts) {
+  let last;
+  const n = attempts || 2;
+  for (let i = 0; i < n; i++) {
+    try {
+      return await fetchJson(url, ms);
+    } catch (err) {
+      last = err;
+      if (i < n - 1) await sleep(250);
+    }
+  }
+  throw last;
+}
+
+const FRESH_MS = 60 * 1000;
+const STALE_TTL_SECONDS = 86400;
+const CACHE_REQUEST = new Request("https://didthechiefslose.com/__internal/api/chiefs");
+
+function fallbackData() {
+  return {
+    source: "fallback",
+    fetchedAt: new Date().toISOString(),
+    eventId: "401873082",
+    didChiefsLose: true,
+    verdict: "YES",
+    subline: "Chiefs lost to the Bills, 10–13",
+    league: "NFL",
+    date: "2026-11-27T01:20Z",
+    status: "Final",
+    statusState: "post",
+    isLive: false,
+    isCompleted: true,
+    period: 4,
+    displayClock: "0:00",
+    standingSummary: "2nd in AFC West",
+    seasonRecord: "8-3",
+    recentGames: [{
+      id: "401873082", date: "2026-11-27T01:20Z", shortName: "KC @ BUF", state: "post", status: "Final",
+      homeAway: "away",
+      opponent: { abbreviation: "BUF", name: "Bills", logo: CDN_LOGO + "buf.png" },
+      chiefsScore: 10, oppScore: 13, result: "L"
+    }],
+    chiefs: {
+      id: "12", name: "Chiefs", displayName: "Kansas City Chiefs", abbreviation: "KC", record: "8-3",
+      logo: CDN_LOGO + "kc.png", score: 10, homeAway: "away", winner: false, linescores: [0, 3, 7, 0]
+    },
+    opponent: {
+      id: "2", name: "Bills", displayName: "Buffalo Bills", abbreviation: "BUF", record: "10-1",
+      logo: CDN_LOGO + "buf.png", score: 13, homeAway: "home", winner: true, linescores: [0, 7, 0, 6]
+    },
+    periods: ["1", "2", "3", "4"],
+    stale: true,
+  };
+}
+
+async function readCache() {
   try {
-    const schedule = await fetchJson(SCHEDULE_URL, 8000);
+    const hit = await caches.default.match(CACHE_REQUEST);
+    if (!hit) return null;
+    const body = await hit.json();
+    if (!body || !body.verdict) return null;
+    const fetchedAt = Date.parse(body.fetchedAt || "") || 0;
+    return { body: body, age: Date.now() - fetchedAt };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function writeCache(body, waitUntil) {
+  try {
+    const stored = Object.assign({}, body);
+    delete stored.stale;
+    const res = new Response(JSON.stringify(stored), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=" + STALE_TTL_SECONDS,
+        "X-Fetched-At": stored.fetchedAt || new Date().toISOString(),
+      },
+    });
+    const put = caches.default.put(CACHE_REQUEST, res);
+    if (waitUntil) waitUntil(put);
+    else await put;
+  } catch (e) {
+    // ignore cache write failures
+  }
+}
+
+function ok(body, extra) {
+  return json(body, 200, Object.assign({
+    "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=60",
+  }, extra || {}));
+}
+
+async function staleOrFallback() {
+  const cached = await readCache();
+  if (cached && cached.body) {
+    return ok(Object.assign({}, cached.body, { stale: true }), {
+      "Cache-Control": "public, max-age=15, s-maxage=15",
+    });
+  }
+  return ok(fallbackData(), { "Cache-Control": "public, max-age=15, s-maxage=15" });
+}
+
+async function handle(context) {
+  const waitUntil = context && context.waitUntil ? context.waitUntil.bind(context) : null;
+  const cached = await readCache();
+  if (cached && cached.body && cached.age >= 0 && cached.age < FRESH_MS) {
+    return ok(cached.body);
+  }
+
+  try {
+    const schedule = await fetchJsonRetry(SCHEDULE_URL, 4000, 2);
     const events = Array.isArray(schedule && schedule.events) ? schedule.events : [];
     const game = pickGame(events);
     let summary = null;
     if (game && game.id) {
       try {
-        summary = await fetchJson(SUMMARY_URL + encodeURIComponent(game.id), 8000);
+        summary = await fetchJson(SUMMARY_URL + encodeURIComponent(game.id), 3000);
       } catch (e) {
-        summary = null; // fall back to schedule scores/records
+        summary = null;
       }
     }
     const body = normalize(schedule, summary);
-    return json(body, 200, {
-      "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=60",
-    });
+    await writeCache(body, waitUntil);
+    return ok(body);
   } catch (err) {
-    return json({ error: "Unable to load Chiefs data from ESPN" }, 502, { "Cache-Control": "no-store" });
+    if (cached && cached.body) {
+      return ok(Object.assign({}, cached.body, { stale: true }), {
+        "Cache-Control": "public, max-age=15, s-maxage=15",
+      });
+    }
+    return ok(fallbackData(), { "Cache-Control": "public, max-age=15, s-maxage=15" });
   }
 }
 
-export async function onRequestGet() {
-  return handle();
+export async function onRequestGet(context) {
+  try {
+    return await handle(context);
+  } catch (err) {
+    try {
+      return await staleOrFallback();
+    } catch (e) {
+      return new Response(JSON.stringify({ error: "Unable to load Chiefs data" }), {
+        status: 503,
+        headers: Object.assign({ "Content-Type": "application/json; charset=utf-8" }, CORS),
+      });
+    }
+  }
 }
 
 export async function onRequestOptions() {

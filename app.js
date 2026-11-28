@@ -352,7 +352,8 @@
     return fetchJson(API_URL, 8000)
       .then(function (p) {
         if (!validPayload(p)) throw new Error("Bad payload");
-        return { data: p, via: "api" };
+        var via = p.source === "fallback" ? "fallback" : "api";
+        return { data: p, via: via };
       })
       .catch(function () {
         return loadFromEspn().then(function (p) { return { data: p, via: "direct" }; });
@@ -461,6 +462,7 @@
     var t = timeLabel(d.fetchedAt);
     var msg;
     if (state.via === "fallback") msg = "Saved result · couldn't reach ESPN";
+    else if (d.stale) msg = "Last known result from ESPN" + (t ? " · updated " + t : "");
     else msg = "Live from ESPN" + (t ? " · updated " + t : "");
     return '<div class="card-foot"><span>' + esc(msg) + '</span>' +
       '<button type="button" class="refresh" data-action="refresh" data-fid="refresh"' + (state.loading ? " disabled" : "") + '>' +
