@@ -1,4 +1,5 @@
 :root {
+  --link: #f4c7cd;
   --bg: #171719;
   --card: #252528;
   --card-arc: #1d1d1f;
@@ -39,7 +40,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .page {
   max-width: 500px;
   margin: 0 auto;
-  padding: 28px 16px 56px;
+  padding: 28px 16px 32px;
 }
 
 .site-title {
@@ -316,3 +317,53 @@ th.total { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.site-title a,
+a.site-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand {
+  margin: 0 0 28px;
+  text-align: center;
+  font-size: clamp(1.15rem, 5vw, 1.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.legal h1 {
+  margin: 0 0 16px;
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+.legal p {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.legal a { color: var(--link); }
+
+.site-footer {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 4px 16px 40px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  text-align: center;
+}
+.site-footer p { margin: 0 0 10px; }
+.site-footer nav {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+}
+.site-footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.site-footer a:hover { color: var(--text); }
