@@ -1,0 +1,21 @@
+{
+  "name": "Did the Chiefs lose?",
+  "short_name": "Chiefs lose?",
+  "description": "A one-word answer to: did the Kansas City Chiefs lose their last game?",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#171719",
+  "theme_color": "#171719",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
