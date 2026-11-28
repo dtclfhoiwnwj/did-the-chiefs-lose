@@ -2,11 +2,11 @@
 
 **A one-question site: did the Kansas City Chiefs lose their last game?**
 
-[![Live](https://img.shields.io/badge/live-didthechiefslose.com-brightgreen)](https://didthechiefslose.com)
+[![Live](https://img.shields.io/badge/live-DidTheChiefsLose.com-brightgreen)](https://didthechiefslose.com)
 [![Cloudflare Pages](https://img.shields.io/badge/hosted-Cloudflare%20Pages-F38020)](https://didthechiefslose.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-Live at [didthechiefslose.com](https://didthechiefslose.com).
+Live at [DidTheChiefsLose.com](https://didthechiefslose.com).
 
 A huge YES / NO / TIE / LIVE / WAIT, a one-line recap, and a dark-mode scoreboard with quarter-by-quarter scores. No framework, no bundler, no dependencies.
 
